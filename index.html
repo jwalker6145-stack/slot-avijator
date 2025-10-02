@@ -1,0 +1,401 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Slot & Avijator 🎰✈️</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+  :root{
+    --bg-default: #121212;
+    --panel-default: #1c1c1c;
+    --accent-default: #f5c518;
+    --accent-hover: #ffc107;
+    --bonanza-bg: #4b0082;
+    --bonanza-panel: #6a0dad;
+    --bonanza-accent: #dda0dd;
+    --aviator-bg: #222244;
+    --aviator-panel: #333366;
+    --aviator-accent: #ffcc00;
+  }
+
+  html,body{height:100%; margin:0;}
+  body {
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg-default);
+    color: #eee;
+    text-align: center;
+    padding: 18px;
+    transition: background 0.4s ease, color 0.4s ease;
+  }
+
+  h1{
+    margin: 10px 0 18px;
+    font-size: 2.2rem;
+    color: var(--accent-default);
+    text-shadow: 2px 2px 6px rgba(0,0,0,0.6);
+    transition: color 0.4s ease;
+  }
+
+  .card{
+    max-width:760px;
+    margin: 0 auto;
+    padding: 18px;
+    background: var(--panel-default);
+    border-radius: 12px;
+    box-shadow: 0 6px 30px rgba(0,0,0,0.6);
+    transition: background 0.4s ease;
+  }
+
+  .row-flex{ display:flex; gap:8px; justify-content:center; align-items:center; flex-wrap:wrap; }
+
+  input[type="text"], input[type="password"], input[type="number"]{
+    padding:10px 12px;
+    border-radius:8px;
+    border: none;
+    background:#1e1e1e;
+    color:#eee;
+    font-size:1rem;
+    min-width:160px;
+  }
+
+  button{
+    padding:10px 14px;
+    border-radius:10px;
+    border:none;
+    background: var(--accent-default);
+    color:#111;
+    font-weight:700;
+    cursor:pointer;
+    transition: background .15s ease, transform .08s ease;
+  }
+  button:hover{ background: var(--accent-hover); transform: translateY(-1px); }
+  button:disabled{ opacity:0.5; transform:none; cursor:not-allowed; }
+
+  #slot { display:block; margin: 14px auto; }
+  .row { display:flex; justify-content:center; gap:8px; }
+  .cell {
+    font-size:2.2rem;
+    width:76px; height:76px;
+    border-radius:12px;
+    display:flex; align-items:center; justify-content:center;
+    background:#1e1e1e;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+  .cell.spinning { animation: spinAnim 0.18s ease-in-out infinite; opacity:0.9; }
+  @keyframes spinAnim { 0%{transform: translateY(0);} 50%{transform: translateY(-12px);} 100%{transform: translateY(0);} }
+
+  .cell.win {
+    background: var(--accent-default);
+    color: #111;
+    transform: scale(1.25);
+    box-shadow: 0 0 22px #fff, 0 0 48px #ffd700;
+  }
+
+  pre { text-align:left; max-height:160px; overflow:auto; background:#0e0e0e; padding:10px; border-radius:8px; color:#ddd; }
+
+  #aviator-panel { display:none; margin-top:14px; }
+  #aviator-mult { font-size:1.8rem; font-weight:700; display:inline-block; min-width:100px; text-align:center; }
+
+  @media (max-width:520px){
+    .cell{ width:58px; height:58px; font-size:1.6rem; }
+    input[type="text"],input[type="password"]{ min-width:120px; }
+  }
+</style>
+</head>
+<body>
+  <h1>Slot & Avijator 🎰✈️</h1>
+
+  <div class="card" id="main-card">
+    <div id="auth" class="row-flex" style="margin-bottom:12px;">
+      <input id="username" placeholder="username" type="text" />
+      <input id="password" placeholder="password" type="password" />
+      <button id="btn-register" onclick="register()">Register</button>
+      <button id="btn-login" onclick="login()">Login</button>
+    </div>
+
+    <div id="panel" style="display:none;">
+      <p style="margin:6px 0;">
+        Prijavljen si kao <strong id="me">---</strong>
+        <span id="adminBadge" style="color:gold; margin-left:8px;"></span>
+        — Balance: <strong id="balance">0</strong> dinara
+      </p>
+
+      <div id="games" class="row-flex" style="margin:10px 0;">
+        <button onclick="selectGame('book')">Book of Ra</button>
+        <button onclick="selectGame('bonanza')">Bonanza</button>
+        <button onclick="selectGame('aviator')">Avijator</button>
+      </div>
+
+      <div id="slot-controls" class="row-flex" style="margin:10px 0;">
+        <input id="bet" type="number" min="1" value="10" />
+        <button id="btn-spin" onclick="spin()">Spin</button>
+      </div>
+
+      <div id="slot"></div>
+
+      <div id="aviator-panel">
+        <div style="margin-bottom:8px;">Multiplikator: <span id="aviator-mult">1.00x</span></div>
+        <div class="row-flex">
+          <button id="btn-aviator-start" onclick="startAviator()">Start</button>
+          <button id="btn-aviator-stop" onclick="stopAviator()" disabled>Stop</button>
+        </div>
+      </div>
+
+      <hr style="border:none; height:1px; background:#2b2b2b; margin:14px 0;" />
+
+      <div id="admin-section" style="margin-bottom:10px;">
+        <h3 style="margin:6px 0;">Admin</h3>
+        <div class="row-flex">
+          <input id="admin_user" placeholder="username" type="text" />
+          <input id="admin_amount" placeholder="amount" type="number" />
+          <button onclick="adminCredit()">Credit</button>
+          <button onclick="logout()">Logout</button>
+        </div>
+      </div>
+
+      <pre id="out">Dobrodošao! Koristi Register/Login. (Admin: admin / 1312)</pre>
+    </div>
+  </div>
+
+<script>
+let currentUser = null;
+let currentGame = 'book';
+let aviatorInterval = null;
+let aviatorMult = 1.0;
+let aviatorRunning = false;
+let crashed = false;
+let crashPoint = 1.0;
+
+const symbols = {
+  book: ['📖','🦂','🏺','🗿','👑','💎'],
+  bonanza: ['💰','💎','🔔','🍒','💣','💎']
+};
+
+let users = JSON.parse(localStorage.getItem('users')) || {
+  admin: { password: '1312', balance: 0, isAdmin: true }
+};
+function saveUsers(){ localStorage.setItem('users', JSON.stringify(users)); }
+
+const $ = id => document.getElementById(id);
+
+function log(msg){
+  const out = $('out');
+  const t = new Date().toLocaleTimeString();
+  out.innerText = `[${t}] ${msg}\n` + out.innerText;
+}
+
+function register(){
+  const u = $('username').value.trim();
+  const p = $('password').value;
+  if(!u || !p){ alert('Unesite username i password'); return; }
+  if(u === 'admin'){ alert('Korisničko ime "admin" je rezervisano.'); return; }
+  if(users[u]){ alert('Korisnik već postoji'); return; }
+  users[u] = { password: p, balance: 0, isAdmin: false };
+  saveUsers();
+  alert('Registracija uspješna! Prijavite se.');
+  $('username').value = '';
+  $('password').value = '';
+}
+
+function login(){
+  const u = $('username').value.trim();
+  const p = $('password').value;
+  if(!u || !p){ alert('Unesite username i password'); return; }
+  if(!users[u] || users[u].password !== p){ alert('Pogrešan username ili lozinka'); return; }
+  currentUser = u;
+  $('auth').style.display = 'none';
+  $('panel').style.display = 'block';
+  updateUI();
+  log(`Uspješno prijavljen: ${u}`);
+  $('username').value = '';
+  $('password').value = '';
+}
+
+function logout(){
+  currentUser = null;
+  $('panel').style.display = 'none';
+  $('auth').style.display = 'flex';
+  stopAviator();
+  $('aviator-panel').style.display = 'none';
+  $('slot-controls').style.display = 'flex';
+  selectGame('book');
+}
+
+function updateUI(){
+  if(!currentUser) return;
+  $('me').innerText = currentUser;
+  $('balance').innerText = users[currentUser].balance;
+  $('adminBadge').innerText = users[currentUser].isAdmin ? '(ADMIN)' : '';
+  applyThemeFor(currentGame);
+}
+
+function selectGame(game){
+  currentGame = game;
+  applyThemeFor(game);
+  if(game === 'aviator'){
+    $('slot-controls').style.display = 'none';
+    $('aviator-panel').style.display = 'block';
+  } else {
+    $('slot-controls').style.display = 'flex';
+    $('aviator-panel').style.display = 'none';
+    stopAviator();
+  }
+  log(`Izabrana igra: ${game}`);
+}
+
+function applyThemeFor(game){
+  const buttons = document.querySelectorAll('button');
+  if(game === 'bonanza'){
+    document.body.style.background = '#4b0082';
+    document.querySelector('h1').style.color = '#dda0dd';
+    document.querySelector('#main-card').style.background = '#6a0dad';
+    buttons.forEach(b => { b.style.background = '#dda0dd'; b.style.color = '#111'; });
+  } else if(game === 'aviator'){
+    document.body.style.background = '#222244';
+    document.querySelector('h1').style.color = '#ffcc00';
+    document.querySelector('#main-card').style.background = '#333366';
+    buttons.forEach(b => { b.style.background = '#ffcc00'; b.style.color = '#111'; });
+  } else {
+    document.body.style.background = '#121212';
+    document.querySelector('h1').style.color = '#f5c518';
+    document.querySelector('#main-card').style.background = '#1c1c1c';
+    buttons.forEach(b => { b.style.background = '#f5c518'; b.style.color = '#111'; });
+  }
+}
+
+function spin(){
+  if(currentGame === 'aviator') return;
+  if(!currentUser){ alert('Prijavite se prvo'); return; }
+  const bet = parseInt($('bet').value) || 0;
+  if(bet <= 0){ alert('Unesite validan bet'); return; }
+  if(users[currentUser].balance < bet){ alert('Nemate dovoljno dinara'); return; }
+
+  users[currentUser].balance -= bet;
+  saveUsers();
+  updateUI();
+
+  const symList = symbols[currentGame];
+  const slot = $('slot');
+  slot.innerHTML = '';
+  const row = document.createElement('div');
+  row.className = 'row';
+  const cells = [];
+
+  for(let i=0;i<3;i++){
+    const c = document.createElement('div');
+    c.className = 'cell spinning';
+    c.innerText = symList[rand(0, symList.length-1)];
+    row.appendChild(c);
+    cells.push(c);
+  }
+  slot.appendChild(row);
+
+  setTimeout(()=> {
+    const a = symList[rand(0, symList.length-1)];
+    const b = symList[rand(0, symList.length-1)];
+    const c = symList[rand(0, symList.length-1)];
+
+    let win = false;
+    const winAmount = 50;
+
+    if(Math.random() < 0.02){ win = true; }
+
+    cells.forEach((cell, idx) => {
+      cell.classList.remove('spinning');
+      cell.innerText = idx===0? a : (idx===1? b : c);
+    });
+
+    if(win){
+      cells.forEach(cell => cell.classList.add('win'));
+      users[currentUser].balance += winAmount;
+      log(`DOBITAK! Dobio si ${winAmount} dinara.`);
+    } else {
+      log('Pokušaj ponovo!');
+    }
+
+    saveUsers();
+    updateUI();
+
+    if(win){ setTimeout(()=> cells.forEach(cell=>cell.classList.remove('win')), 2200); }
+
+  }, 700);
+}
+
+function startAviator(){
+  if(!currentUser){ alert('Prijavite se'); return; }
+  if(aviatorRunning){ return; }
+  const bet = parseFloat($('bet').value) || 0;
+  if(bet <= 0){ alert('Unesite bet'); return; }
+  if(users[currentUser].balance < bet){ alert('Nemate dovoljno dinara'); return; }
+
+  users[currentUser].balance -= bet;
+  saveUsers();
+  updateUI();
+
+  aviatorMult = 1.0;
+  $('aviator-mult').innerText = aviatorMult.toFixed(2) + 'x';
+  aviatorRunning = true;
+  crashed = false;
+  $('btn-aviator-start').disabled = true;
+  $('btn-aviator-stop').disabled = false;
+
+  crashPoint = 1 + Math.random()*0.2; // normalni crash 1.00-1.20
+  if(Math.random() < 0.005){ crashPoint = 13.89; } // retko do max 13.89x
+
+  aviatorInterval = setInterval(() => {
+    aviatorMult *= 1.015;
+    if(aviatorMult >= crashPoint){
+        crashed = true;
+        log(`Aviator crash! Izgubio si ${bet} dinara.`);
+        stopAviator();
+        return;
+    }
+    $('aviator-mult').innerText = aviatorMult.toFixed(2) + 'x';
+  }, 120);
+}
+
+function stopAviator(){
+  if(!aviatorRunning) return;
+  const bet = parseFloat($('bet').value) || 0;
+  
+  if(!crashed){
+    const payout = Math.floor(bet * aviatorMult);
+    users[currentUser].balance += payout;
+    log(`Aviator isplaćen: multiplikator ${aviatorMult.toFixed(2)}x → dobio si ${payout} dinara.`);
+  }
+
+  crashed = false;
+  clearInterval(aviatorInterval);
+  aviatorInterval = null;
+  aviatorRunning = false;
+  $('btn-aviator-start').disabled = false;
+  $('btn-aviator-stop').disabled = true;
+  aviatorMult = 1.0;
+  $('aviator-mult').innerText = aviatorMult.toFixed(2) + 'x';
+  updateUI();
+}
+
+function adminCredit(){
+  if(!currentUser || !users[currentUser].isAdmin){ alert('Niste admin'); return; }
+  const target = $('admin_user').value.trim();
+  const amount = parseInt($('admin_amount').value) || 0;
+  if(!target || isNaN(amount) || amount <= 0){ alert('Unesite validan username i pozitivan iznos'); return; }
+  if(!users[target]){ alert('Korisnik ne postoji'); return; }
+  users[target].balance += amount;
+  saveUsers();
+  log(`Admin ${currentUser} je dodao ${amount} dinara korisniku ${target}.`);
+  updateUI();
+  $('admin_user').value = '';
+  $('admin_amount').value = '';
+}
+
+function rand(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+
+window.addEventListener('load', () => {
+  console.log('Pre-made admin: username="admin" password="1312"');
+  applyThemeFor('book');
+});
+</script>
+</body>
+</html>
