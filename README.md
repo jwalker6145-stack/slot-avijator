@@ -1,0 +1,2 @@
+# slot-avijator
+mini casino
